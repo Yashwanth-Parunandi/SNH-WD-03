@@ -1,0 +1,25 @@
+{
+  "name": "datashadow-web",
+  "version": "1.0.0",
+  "description": "Zero-Trust Personal Data Architecture — sensitive computation in-browser, only derived representations reach the server.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "privacy",
+    "zero-trust",
+    "webcrypto",
+    "data-minimization"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "express-rate-limit": "^8.7.5",
+    "uuid": "^14.0.3"
+  }
+}

@@ -1,0 +1,5 @@
+node_modules/
+datashadow.db
+datashadow.db-*
+.DS_Store
+*.log

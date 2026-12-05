@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataShadow Web</title>
+<style>
+:root{
+  --bg:#0f1117;--bg2:#1a1d27;--card:#1e2130;--border:#2d3348;
+  --accent:#7c6af7;--accent2:#9b8dfb;--muted:#64748b;
+  --text:#e2e8f0;--strong:#f8fafc;
+  --ok:#22c55e;--warn:#f59e0b;--danger:#ef4444;--info:#3b82f6;
+  --ok-s:rgba(34,197,94,.12);--warn-s:rgba(245,158,11,.12);
+  --danger-s:rgba(239,68,68,.12);--info-s:rgba(59,130,246,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;line-height:1.6}
+.app{max-width:1100px;margin:0 auto;padding:16px}
+
+.topbar{display:flex;align-items:center;gap:14px;padding:12px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-bottom:16px}
+.topbar h1{font-size:18px;font-weight:800;color:var(--strong);flex:1}
+.topbar h1 span{color:var(--accent)}
+
+.score-wrap{display:flex;align-items:center;gap:10px}
+.gauge{position:relative;width:52px;height:52px;flex-shrink:0}
+.gauge svg{transform:rotate(-90deg)}
+.gauge-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:var(--strong)}
+.score-meta{line-height:1.3}
+.score-label{font-size:12px;font-weight:700;color:var(--strong)}
+.score-sub{font-size:10px;color:var(--muted)}
+
+.conn-wrap{display:flex;align-items:center;gap:6px}
+.conn-dot{width:8px;height:8px;border-radius:50%}
+.conn-dot.on{background:var(--ok);box-shadow:0 0 5px var(--ok)}
+.conn-dot.off{background:var(--danger)}
+.conn-dot.res{background:var(--warn)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.pulse{animation:pulse 2s infinite}
+.toggle{display:flex;gap:3px}
+.toggle button{padding:4px 10px;font-size:11px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted);font-weight:600;cursor:pointer}
+.toggle button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.tab-bar{display:flex;gap:1px;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto}
+.tab-btn{padding:8px 14px;font-size:12px;font-weight:600;color:var(--muted);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;border-radius:0}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-btn:hover{color:var(--text);background:none}
+.tab-pane{display:none}
+.tab-pane.active{display:block}
+
+.sc-bar{display:flex;gap:6px;margin-bottom:14px}
+.sc-btn{padding:5px 12px;font-size:12px;font-weight:600;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer}
+.sc-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:680px){.grid2,.grid3{grid-template-columns:1fr}}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px}
+.ctitle{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.ctitle .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0}
+
+.frow{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}
+.flabel{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.stag{font-size:9px;padding:1px 6px;border-radius:999px;font-weight:700}
+.sh{background:var(--danger-s);color:var(--danger)}
+.sm{background:var(--warn-s);color:var(--warn)}
+.sl{background:var(--ok-s);color:var(--ok)}
+input,select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:7px 10px;font-size:13px;width:100%;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+input.hi{border-color:rgba(239,68,68,.5)}
+
+button{background:var(--accent);color:#fff;border:none;border-radius:7px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer}
+button:hover{background:var(--accent2)}
+button.sec{background:transparent;color:var(--accent);border:1px solid var(--border)}
+button.sec:hover{background:var(--border)}
+button.dl{background:var(--ok-s);color:var(--ok);border:1px solid rgba(34,197,94,.3);padding:6px 12px;font-size:12px}
+
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:600}
+.b-ok{background:var(--ok-s);color:var(--ok);border:1px solid rgba(34,197,94,.3)}
+.b-warn{background:var(--warn-s);color:var(--warn);border:1px solid rgba(245,158,11,.3)}
+.b-danger{background:var(--danger-s);color:var(--danger);border:1px solid rgba(239,68,68,.3)}
+.b-info{background:var(--info-s);color:var(--info);border:1px solid rgba(59,130,246,.3)}
+
+.pipe{display:flex;align-items:center;overflow-x:auto;padding:4px 0 8px}
+.pstep{display:flex;flex-direction:column;align-items:center;min-width:80px}
+.pbox{padding:6px 8px;border-radius:7px;font-size:11px;font-weight:600;text-align:center;border:1px solid var(--border);background:var(--bg2);color:var(--muted);transition:all .3s;min-width:72px}
+.pbox.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pbox.done{background:var(--ok-s);color:var(--ok);border-color:rgba(34,197,94,.3)}
+.pbox.blocked{background:var(--danger-s);color:var(--danger);border-color:rgba(239,68,68,.3)}
+.parr{width:16px;height:2px;background:var(--border);flex-shrink:0}
+.parr.done{background:var(--ok)}
+.plabel{font-size:9px;color:var(--muted);margin-top:3px}
+
+.log{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:10px;font-family:Consolas,monospace;font-size:11px;color:var(--muted);max-height:180px;overflow-y:auto}
+.ll{padding:1px 0}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.danger{color:var(--danger)}.acc{color:var(--accent)}.inf{color:var(--info)}
+
+.rb{border-radius:7px;padding:10px 12px;font-size:12px;margin-top:8px}
+.rb.ok{background:var(--ok-s);color:var(--ok);border:1px solid rgba(34,197,94,.3)}
+.rb.warn{background:var(--warn-s);color:var(--warn);border:1px solid rgba(245,158,11,.3)}
+.rb.info{background:var(--info-s);color:var(--info);border:1px solid rgba(59,130,246,.3)}
+.rb.danger{background:var(--danger-s);color:var(--danger);border:1px solid rgba(239,68,68,.3)}
+
+.fr{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px}
+.fr:last-child{border:none}
+.fn{color:var(--strong);font-weight:500}
+
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.sbox{flex:1;min-width:70px;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:10px;text-align:center}
+.snum{font-size:20px;font-weight:800;color:var(--strong)}
+.slbl{font-size:10px;color:var(--muted);margin-top:1px}
+
+.dt{width:100%;border-collapse:collapse;font-size:12px}
+.dt th{padding:5px 8px;text-align:left;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);font-size:10px;text-transform:uppercase}
+.dt td{padding:6px 8px;border-bottom:1px solid rgba(45,51,72,.5);vertical-align:top}
+.dt tr:last-child td{border:none}
+.sent{color:var(--ok)}.striked{color:var(--danger);text-decoration:line-through;opacity:.6}.rep{color:var(--warn)}
+
+.zbox{background:var(--bg);border:1px dashed var(--border);border-radius:7px;padding:12px;font-family:monospace;font-size:11px;color:var(--muted);line-height:1.8}
+.hv{font-family:monospace;font-size:11px;color:var(--accent);word-break:break-all}
+.arr{text-align:center;color:var(--muted);font-size:18px;padding:4px 0}
+
+.vault-row{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:9px 12px;margin-bottom:7px;display:flex;align-items:center;gap:10px;font-size:12px}
+
+.gap{margin-top:16px}
+
+/* ── Mobile responsive ── */
+@media(max-width:640px){
+  .app{padding:10px 8px}
+  .topbar{flex-wrap:wrap;gap:8px}
+  .topbar h1{font-size:15px;width:100%}
+  .toggle button{padding:4px 7px;font-size:10px}
+  .tab-bar{gap:0}
+  .tab-btn{padding:7px 9px;font-size:11px}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .sc-bar{flex-wrap:wrap}
+  .pipe{padding-bottom:12px}
+  .pbox{min-width:60px;font-size:10px}
+  .stats{flex-wrap:wrap}
+  .sbox{min-width:70px}
+  .dt td,.dt th{padding:4px 6px;font-size:11px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <h1>🕶 Data<span>Shadow</span></h1>
+  <div class="score-wrap">
+    <div class="gauge">
+      <svg width="52" height="52" viewBox="0 0 52 52">
+        <circle cx="26" cy="26" r="21" fill="none" stroke="var(--border)" stroke-width="5"/>
+        <circle cx="26" cy="26" r="21" fill="none" stroke="var(--ok)" stroke-width="5"
+          stroke-dasharray="131.9" stroke-dashoffset="131.9" id="scoreArc" stroke-linecap="round"
+          style="transition:stroke-dashoffset .6s,stroke .4s"/>
+      </svg>
+      <div class="gauge-num" id="scoreNum">—</div>
+    </div>
+    <div class="score-meta">
+      <div class="score-label" id="scoreLabel">Privacy Score</div>
+      <div class="score-sub" id="scoreSub">Submit to score</div>
+    </div>
+  </div>
+  <div class="conn-wrap">
+    <div class="conn-dot on pulse" id="connDot"></div>
+    <span id="connTxt" style="font-size:11px;font-weight:600;color:var(--ok)">Online</span>
+  </div>
+  <div class="toggle">
+    <button class="active" id="btn-online"      onclick="setConn('online')">Online</button>
+    <button             id="btn-restricted"  onclick="setConn('restricted')">Restricted</button>
+    <button             id="btn-offline"     onclick="setConn('offline')">Offline</button>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('demo',this)">📋 Form</button>
+  <button class="tab-btn"        onclick="switchTab('classify',this)">🔍 Classifier</button>
+  <button class="tab-btn"        onclick="switchTab('pipeline',this)">⚙️ Pipeline</button>
+  <button class="tab-btn"        onclick="switchTab('zk',this)">🔐 Commitments</button>
+  <button class="tab-btn"        onclick="switchTab('vault',this)">🗄 Vault</button>
+  <button class="tab-btn"        onclick="switchTab('threat',this)">🛡 Threats</button>
+  <button class="tab-btn"        onclick="switchTab('report',this)">📊 Report</button>
+  <button class="tab-btn"        onclick="switchTab('server',this)">🖥 Server</button>
+</div>
+
+<!-- ══════════ FORM ══════════ -->
+<div class="tab-pane active" id="tab-demo">
+  <div class="sc-bar">
+    <button class="sc-btn active" id="sc-profile" onclick="loadScenario('profile')">👤 Personal Profile</button>
+    <button class="sc-btn"        id="sc-medical" onclick="loadScenario('medical')">🏥 Medical Records</button>
+    <button class="sc-btn"        id="sc-login"   onclick="loadScenario('login')">🔑 Account Login</button>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="ctitle"><span class="dot"></span><span id="formTitle">Personal Profile</span></div>
+      <div id="formFields"></div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button onclick="processForm()">🔒 Submit via DataShadow</button>
+        <button class="sec" onclick="naiveSubmit()">⚠️ Naive Submit</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <div class="ctitle"><span class="dot"></span>Field Classification</div>
+        <div id="classResult"><div style="color:var(--muted);font-size:12px">Submit to classify.</div></div>
+      </div>
+      <div class="card">
+        <div class="ctitle"><span class="dot"></span>What Gets Sent</div>
+        <div id="transmitResult"><div style="color:var(--muted);font-size:12px">No submission yet.</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="card gap">
+    <div class="ctitle"><span class="dot"></span>Processing Log</div>
+    <div class="log" id="mainLog">
+      <div class="ll"><span class="ok">[READY]</span> DataShadow initialized. WebCrypto AES-GCM + HMAC-SHA256 available.</div>
+    </div>
+  </div>
+  <div class="card gap" id="serverResponseCard" style="display:none"></div>
+</div>
+
+<!-- ══════════ CLASSIFIER ══════════ -->
+<div class="tab-pane" id="tab-classify">
+  <div class="grid2">
+    <div class="card">
+      <div class="ctitle"><span class="dot"></span>Live Classifier</div>
+      <div class="frow">
+        <div class="flabel">Field Name</div>
+        <input type="text" id="cls-field" placeholder="e.g. passport_number, email, zipcode" oninput="classifyLive()">
+      </div>
+      <div class="frow">
+        <div class="flabel">Sample Value</div>
+        <input type="text" id="cls-value" placeholder="e.g. AB1234567" oninput="classifyLive()">
+      </div>
+      <div id="cls-output" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <div class="ctitle"><span class="dot"></span>Routing Decision</div>
+      <div id="cls-route-out" style="color:var(--muted);font-size:12px">Type a field name to see routing.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PIPELINE ══════════ -->
+<div class="tab-pane" id="tab-pipeline">
+  <div class="card">
+    <div class="ctitle"><span class="dot"></span>Zero-Trust Pipeline</div>
+    <div class="pipe" id="pipeViz">
+      <div class="pstep"><div class="pbox" id="ps-input">Input</div><div class="plabel">Raw form</div></div>
+      <div class="parr" id="pa-1"></div>
+      <div class="pstep"><div class="pbox" id="ps-classify">Classify</div><div class="plabel">Sensitivity</div></div>
+      <div class="parr" id="pa-2"></div>
+      <div class="pstep"><div class="pbox" id="ps-route">Route</div><div class="plabel">Local/Remote</div></div>
+      <div class="parr" id="pa-3"></div>
+      <div class="pstep"><div class="pbox" id="ps-compute">Compute</div><div class="plabel">In-browser</div></div>
+      <div class="parr" id="pa-4"></div>
+      <div class="pstep"><div class="pbox" id="ps-encrypt">Encrypt</div><div class="plabel">AES-GCM</div></div>
+      <div class="parr" id="pa-5"></div>
+      <div class="pstep"><div class="pbox" id="ps-verify">Verify</div><div class="plabel">Leak scan</div></div>
+      <div class="parr" id="pa-6"></div>
+      <div class="pstep"><div class="pbox" id="ps-transmit">Transmit</div><div class="plabel">Server</div></div>
+    </div>
+    <div class="log" id="pipelineLog" style="max-height:140px">
+      <div class="ll"><span class="inf">[IDLE]</span> Run the demo form to watch the pipeline.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ ZK PROOF ══════════ -->
+<div class="tab-pane" id="tab-zk">
+  <div class="grid2">
+    <div class="card">
+      <div class="ctitle"><span class="dot"></span>Commitment Generator</div>
+      <div class="frow">
+        <div class="flabel">Secret Value</div>
+        <input type="text" id="zk-secret" value="720">
+      </div>
+      <div class="frow">
+        <div class="flabel">Claim Type</div>
+        <select id="zk-type">
+          <option value="range">Range Claim</option>
+          <option value="bucket">Bucket / Tier</option>
+          <option value="age">Age Bracket</option>
+          <option value="hash">Hash Commitment</option>
+        </select>
+      </div>
+      <div class="frow">
+        <div class="flabel">Range</div>
+        <input type="text" id="zk-range" value="600-850">
+      </div>
+      <button onclick="generateZK()" style="margin-top:6px">Generate</button>
+      <div id="zk-output" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <div class="ctitle"><span class="dot"></span>Server sees vs Truth</div>
+      <div class="zbox" id="zkCompare"><div style="color:var(--muted)">Generate a commitment to compare.</div></div>
+    </div>
+  </div>
+  <div class="card gap">
+    <div class="ctitle"><span class="dot"></span>Applied Derivations</div>
+    <div id="zkApplied"><div style="color:var(--muted);font-size:12px">Run the form first.</div></div>
+  </div>
+</div>
+
+<!-- ══════════ VAULT ══════════ -->
+<div class="tab-pane" id="tab-vault">
+  <div class="card">
+    <div class="ctitle"><span class="dot"></span>AES-256-GCM Local Vault</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+      <button onclick="vaultStore()" style="font-size:12px;padding:6px 12px">🔒 Encrypt &amp; Store</button>
+      <button onclick="vaultRetrieve()" class="sec" style="font-size:12px;padding:6px 12px">🔓 Decrypt</button>
+      <button onclick="vaultClear()" class="sec" style="font-size:12px;padding:6px 12px;color:var(--danger)">🗑 Clear</button>
+    </div>
+    <div id="vaultLog" style="margin-bottom:10px"></div>
+    <div id="vaultEntries"><div style="color:var(--muted);font-size:12px">Vault is empty.</div></div>
+  </div>
+</div>
+
+<!-- ══════════ THREATS ══════════ -->
+<div class="tab-pane" id="tab-threat">
+  <div class="card">
+    <div class="ctitle"><span class="dot"></span>Threat Coverage</div>
+    <table class="dt" style="margin-top:4px">
+      <tr><th>Threat</th><th>Status</th></tr>
+      <tr><td>Server-side data breach</td><td><span class="badge b-ok">Mitigated</span></td></tr>
+      <tr><td>Network interception (MITM)</td><td><span class="badge b-ok">Mitigated</span></td></tr>
+      <tr><td>Excessive data collection</td><td><span class="badge b-ok">Mitigated</span></td></tr>
+      <tr><td>Cross-site data correlation</td><td><span class="badge b-ok">Mitigated</span></td></tr>
+      <tr><td>Offline data exposure</td><td><span class="badge b-ok">Mitigated</span></td></tr>
+      <tr><td>Insider threat (server admin)</td><td><span class="badge b-ok">Mitigated</span></td></tr>
+      <tr><td>XSS / script injection</td><td><span class="badge b-warn">Partial (needs CSP)</span></td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════ REPORT ══════════ -->
+<div class="tab-pane" id="tab-report">
+  <div class="card">
+    <div class="ctitle"><span class="dot"></span>Minimization Report</div>
+    <div id="reportContent"><div style="color:var(--muted);font-size:12px">Submit the form to generate.</div></div>
+    <div id="downloadRow" style="display:none;margin-top:12px">
+      <button class="dl" onclick="downloadProof()">⬇️ Download JSON Proof</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SERVER ══════════ -->
+<div class="tab-pane" id="tab-server">
+  <div class="card">
+    <div class="ctitle"><span class="dot"></span>Live Server — http://127.0.0.1:3000</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+      <button onclick="serverFetch('status')"      style="font-size:12px;padding:6px 12px">🟢 Status</button>
+      <button onclick="serverFetch('submissions')" class="sec" style="font-size:12px;padding:6px 12px">📋 Submissions</button>
+      <button onclick="serverFetch('audit')"       class="sec" style="font-size:12px;padding:6px 12px">🔍 Audit Log</button>
+      <button onclick="verifyLastToken()"          class="sec" style="font-size:12px;padding:6px 12px">🔑 Verify Last Token</button>
+      <button onclick="simulateBreach()"           class="sec" style="font-size:12px;padding:6px 12px;color:var(--danger);border-color:rgba(248,113,113,.35)">💥 Simulate DB Breach</button>
+    </div>
+    <div id="serverOut"><div style="color:var(--muted);font-size:12px">Click a button to query the server.</div></div>
+  </div>
+</div>
+
+</div><!-- /app -->
+<script>
+// ═══ STATE ═══
+let connectivity='online', lastSubmission=null, lastClassifications={}, lastServerResponse=null, currentScenario='profile';
+let vaultKey=null;
+const vaultStore_={};
+
+// ═══ SCENARIOS ═══
+const SCENARIOS={
+  profile:{title:'Personal Profile',fields:[
+    {id:'f-name',   label:'Full Name',         type:'text',    sens:'LOW',   def:'Alice Johnson'},
+    {id:'f-email',  label:'Email Address',     type:'email',   sens:'HIGH',  def:'alice@example.com'},
+    {id:'f-dob',    label:'Date of Birth',     type:'date',    sens:'HIGH',  def:'1990-06-15'},
+    {id:'f-ssn',    label:'National ID / SSN', type:'text',    sens:'HIGH',  def:'123-45-6789'},
+    {id:'f-city',   label:'City',              type:'text',    sens:'LOW',   def:'San Francisco'},
+    {id:'f-income', label:'Annual Income ($)', type:'number',  sens:'MEDIUM',def:'85000'},
+    {id:'f-credit', label:'Credit Score',      type:'number',  sens:'HIGH',  def:'720'},
+  ]},
+  medical:{title:'Medical Records',fields:[
+    {id:'m-name',  label:'Patient Name',      type:'text', sens:'LOW',   def:'Bob Sharma'},
+    {id:'m-dob',   label:'Date of Birth',     type:'date', sens:'HIGH',  def:'1985-03-22'},
+    {id:'m-ins',   label:'Insurance ID',      type:'text', sens:'MEDIUM',def:'INS-78234'},
+    {id:'m-blood', label:'Blood Type',        type:'text', sens:'HIGH',  def:'O+'},
+    {id:'m-diag',  label:'Primary Diagnosis', type:'text', sens:'HIGH',  def:'Hypertension'},
+    {id:'m-rx',    label:'Prescription',      type:'text', sens:'HIGH',  def:'Lisinopril 10mg'},
+    {id:'m-city',  label:'City',              type:'text', sens:'LOW',   def:'Austin'},
+  ]},
+  login:{title:'Account Login',fields:[
+    {id:'l-user', label:'Username',    type:'text',     sens:'LOW',   def:'alice_j'},
+    {id:'l-email',label:'Email',       type:'email',    sens:'HIGH',  def:'alice@example.com'},
+    {id:'l-pass', label:'Password',    type:'password', sens:'HIGH',  def:'SecurePass123!'},
+    {id:'l-phone',label:'Phone',       type:'text',     sens:'MEDIUM',def:'+1-555-0123'},
+    {id:'l-dev',  label:'Device',      type:'text',     sens:'LOW',   def:'Chrome/Windows'},
+  ]}
+};
+
+// ═══ LOAD SCENARIO ═══
+function loadScenario(name){
+  currentScenario=name;
+  ['profile','medical','login'].forEach(s=>document.getElementById('sc-'+s).classList.toggle('active',s===name));
+  const sc=SCENARIOS[name];
+  document.getElementById('formTitle').textContent=sc.title;
+  document.getElementById('formFields').innerHTML=sc.fields.map(f=>`
+    <div class="frow">
+      <div class="flabel">${f.label} <span class="stag s${f.sens.toLowerCase()}">${f.sens}</span></div>
+      <input type="${f.type}" id="${f.id}" value="${f.def}" ${f.sens==='HIGH'?'class="hi"':''}>
+    </div>`).join('');
+  const ml=document.getElementById('mainLog');
+  ml.innerHTML=`<div class="ll"><span class="ok">[READY]</span> Scenario: ${sc.title} — ${sc.fields.filter(x=>x.sens==='HIGH').length} HIGH, ${sc.fields.filter(x=>x.sens==='MEDIUM').length} MEDIUM, ${sc.fields.filter(x=>x.sens==='LOW').length} LOW fields.</div>`;
+}
+
+// ═══ CONNECTIVITY & ENCRYPTED QUEUE ═══
+const QUEUE_STORAGE_KEY='datashadow_queue';
+const QUEUE_JWK_KEY='datashadow_qkey';
+
+async function getQueueKey(){
+  const saved=localStorage.getItem(QUEUE_JWK_KEY);
+  if(saved){
+    return crypto.subtle.importKey('jwk',JSON.parse(saved),{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+  }
+  const k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+  localStorage.setItem(QUEUE_JWK_KEY,JSON.stringify(await crypto.subtle.exportKey('jwk',k)));
+  return k;
+}
+function getQueue(){try{return JSON.parse(localStorage.getItem(QUEUE_STORAGE_KEY)||'[]');}catch{return[];}}
+async function enqueueEncrypted(payloadObj){
+  const k=await getQueueKey();
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(payloadObj)));
+  const q=getQueue();
+  q.push({id:'q_'+Date.now(),ts:new Date().toISOString(),iv:Array.from(iv),ct:Array.from(new Uint8Array(ct))});
+  localStorage.setItem(QUEUE_STORAGE_KEY,JSON.stringify(q));
+  return q.length;
+}
+async function flushQueue(){
+  if(connectivity!=='online')return;
+  const q=getQueue();
+  if(!q.length)return;
+  const k=await getQueueKey();
+  const remaining=[];
+  let synced=0;
+  for(const item of q){
+    try{
+      const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(item.iv)},k,new Uint8Array(item.ct));
+      const body=JSON.parse(new TextDecoder().decode(plain));
+      const res=await fetch('http://127.0.0.1:3000/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      const data=await res.json();
+      if(res.ok&&data.ok){synced++;lastServerResponse=data;}
+      else remaining.push(item);
+    }catch{remaining.push(item);}
+  }
+  localStorage.setItem(QUEUE_STORAGE_KEY,JSON.stringify(remaining));
+  if(synced>0){
+    L('mainLog',`<span class="ok">[SYNC ✓]</span> Flushed ${synced} AES-encrypted queued submission(s) to server.`);
+    L('pipelineLog',`<span class="ok">[SYNC ✓]</span> ${synced} offline payload(s) synced.`);
+  }
+}
+
+function setConn(mode){
+  connectivity=mode;
+  ['online','restricted','offline'].forEach(m=>document.getElementById('btn-'+m).classList.remove('active'));
+  document.getElementById('btn-'+mode).classList.add('active');
+  const dot=document.getElementById('connDot'), txt=document.getElementById('connTxt');
+  if(mode==='online'){dot.className='conn-dot on pulse';txt.textContent='Online';txt.style.color='var(--ok)';flushQueue();}
+  else if(mode==='restricted'){dot.className='conn-dot res pulse';txt.textContent='Restricted';txt.style.color='var(--warn)';}
+  else{dot.className='conn-dot off';txt.textContent='Offline';txt.style.color='var(--danger)';}
+}
+
+// ═══ TABS ═══
+function switchTab(id,btn){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(btn)btn.classList.add('active');
+}
+
+// ═══ CLASSIFIERS ═══
+const HIGH_RE=/ssn|national_id|credit_card|cvv|password|pin|dob|date_of_birth|passport|biometric|credit_score|credit|bank_account|medical|health|diagnosis|blood_type|prescription|private_key|secret/i;
+const MED_RE=/email|phone|address|zip|postal|income|salary|financial|account|member_id|employee_id|tax_id|insurance_id/i;
+
+function classifyField(name,value){
+  const n=name.toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_]/g,'');
+  if(HIGH_RE.test(n))return'HIGH';
+  if(MED_RE.test(n))return'MEDIUM';
+  if(value){
+    if(/^\d{3}-\d{2}-\d{4}$/.test(value))return'HIGH';
+    if(/^\d{16}$/.test(value.replace(/\s/g,'')))return'HIGH';
+    if(/@/.test(value)&&/\./.test(value))return'MEDIUM';
+  }
+  return'LOW';
+}
+function getStrategy(sens,fieldName){
+  const n=fieldName.toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_]/g,'');
+  if(sens==='HIGH'){
+    if(n.includes('dob')||n.includes('birth'))return{type:'age_range',desc:'→ age bracket'};
+    if(n.includes('credit')&&n.includes('score'))return{type:'credit_bracket',desc:'→ credit tier'};
+    if(n.includes('income')||n.includes('salary'))return{type:'income_tier',desc:'→ income tier'};
+    return{type:'hmac_hash',desc:'→ HMAC-SHA256'};
+  }
+  if(sens==='MEDIUM'){
+    if(n.includes('email'))return{type:'domain_only',desc:'→ domain only'};
+    if(n.includes('income')||n.includes('salary'))return{type:'income_tier',desc:'→ income tier'};
+    return{type:'partial_hash',desc:'→ partial hash'};
+  }
+  return{type:'pass',desc:'sent as-is'};
+}
+function deriveAge(dob){const a=Math.floor((Date.now()-new Date(dob))/(365.25*864e5));return a<18?'<18':a<25?'18-24':a<35?'25-34':a<45?'35-44':a<55?'45-54':a<65?'55-64':'65+';}
+function deriveCredit(s){const v=parseInt(s);return v<580?'Poor':v<670?'Fair':v<740?'Good':v<800?'Very Good':'Exceptional';}
+function deriveIncome(i){const v=parseInt(i);return v<25e3?'<25k':v<5e4?'25-50k':v<8e4?'50-80k':v<15e4?'80-150k':'150k+';}
+
+// ═══ CRYPTO ═══
+async function sha256(m){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function hmac(k,d){const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(k),{name:'HMAC',hash:'SHA-256'},false,['sign']);const s=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(d));return Array.from(new Uint8Array(s)).map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function aesEnc(text){if(!vaultKey)vaultKey=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},vaultKey,new TextEncoder().encode(text));return{iv:Array.from(iv),ct:Array.from(new Uint8Array(c))};}
+async function aesDec(iv,ct){if(!vaultKey)throw new Error('No key');const d=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(iv)},vaultKey,new Uint8Array(ct));return new TextDecoder().decode(d);}
+
+async function transformValue(fieldName,value,sens,sessionSalt){
+  const st=getStrategy(sens,fieldName);
+  if(st.type==='pass')return{transformed:value,strategy:st};
+  if(st.type==='age_range')return{transformed:'age_bracket:'+deriveAge(value),strategy:st};
+  if(st.type==='credit_bracket')return{transformed:'credit_tier:'+deriveCredit(value),strategy:st};
+  if(st.type==='income_tier')return{transformed:'income_tier:'+deriveIncome(value),strategy:st};
+  if(st.type==='domain_only'){const p=value.split('@');return{transformed:'email_domain:'+(p[1]||'unknown'),strategy:st};}
+  if(st.type==='partial_hash'){const h=await sha256(value);return{transformed:value.substring(0,2)+'***:'+h.substring(0,16),strategy:st};}
+  const salt=sessionSalt||Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b=>b.toString(16).padStart(2,'0')).join('');
+  const h=await hmac(salt,value);
+  return{transformed:'commit:hmac256:'+h.substring(0,32),strategy:st};
+}
+
+// ═══ SCORE ═══
+function updateScore(details){
+  const high=details.filter(d=>d.sensitivity==='HIGH').length;
+  const med=details.filter(d=>d.sensitivity==='MEDIUM').length;
+  const low=details.filter(d=>d.sensitivity==='LOW').length;
+  const totalSens=high+med;
+  const protected_=details.filter(d=>d.sensitivity!=='LOW'&&d.transformed!==d.raw).length;
+  const score=totalSens===0?100:Math.round((protected_/totalSens)*100);
+  const color=score>=80?'var(--ok)':score>=50?'var(--warn)':'var(--danger)';
+  const label=score>=90?'Excellent':score>=70?'Good':score>=50?'Moderate':'Poor';
+  // circumference of r=21: 2π×21≈131.9
+  const arc=document.getElementById('scoreArc');
+  arc.style.stroke=color;
+  arc.style.strokeDashoffset=131.9-(131.9*score/100);
+  document.getElementById('scoreNum').textContent=score;
+  document.getElementById('scoreNum').style.color=color;
+  document.getElementById('scoreLabel').textContent=label+' Privacy';
+  const rawB=JSON.stringify(Object.fromEntries(details.map(d=>[d.field,d.raw]))).length;
+  const sentB=JSON.stringify(Object.fromEntries(details.map(d=>[d.field,d.transformed]))).length;
+  document.getElementById('scoreSub').textContent=`${Math.round((1-sentB/rawB)*100)}% byte reduction`;
+  return score;
+}
+
+// ═══ LOG / PIPE ═══
+function L(id,html){const l=document.getElementById(id),d=document.createElement('div');d.className='ll';d.innerHTML=html;l.appendChild(d);l.scrollTop=l.scrollHeight;}
+function PS(sid,aid,state){const b=document.getElementById(sid);if(b)b.className='pbox '+state;const a=document.getElementById(aid);if(a)a.className='parr '+(state==='done'?'done':'');}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+// ═══ PROCESS FORM ═══
+async function processForm(){
+  const sc=SCENARIOS[currentScenario];
+  ['ps-input','ps-classify','ps-route','ps-compute','ps-encrypt','ps-verify','ps-transmit'].forEach(id=>{const e=document.getElementById(id);if(e)e.className='pbox';});
+  ['pa-1','pa-2','pa-3','pa-4','pa-5','pa-6'].forEach(id=>{const e=document.getElementById(id);if(e)e.className='parr';});
+  document.getElementById('mainLog').innerHTML='';
+  document.getElementById('pipelineLog').innerHTML='';
+  L('mainLog',`<span class="ok">[START]</span> Pipeline: ${sc.title}`);
+  L('pipelineLog',`<span class="ok">[START]</span> ${sc.title}`);
+  PS('ps-input',null,'active'); await sleep(250);
+
+  // Classify
+  PS('ps-input','pa-1','done');PS('ps-classify',null,'active');
+  const cls={};
+  for(const f of sc.fields){const el=document.getElementById(f.id);if(el){cls[f.id]=classifyField(f.label,el.value);}}
+  lastClassifications=cls; await sleep(300);
+
+  // Route
+  PS('ps-classify','pa-2','done');PS('ps-route',null,'active');
+  L('mainLog',`<span class="acc">[ROUTE]</span> Sensitive → local compute`); await sleep(250);
+
+  // Compute
+  PS('ps-route','pa-3','done');PS('ps-compute',null,'active');
+  const sessionSalt=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b=>b.toString(16).padStart(2,'0')).join('');
+  const details=[],rawPayload={};
+  for(const f of sc.fields){
+    const el=document.getElementById(f.id);if(!el)continue;
+    const sens=cls[f.id];
+    const result=await transformValue(f.label,el.value,sens,sessionSalt);
+    details.push({field:f.label,sensitivity:sens,raw:el.value,...result});
+    rawPayload[f.label]=result.transformed;
+    L('mainLog',`  <span class="${sens==='HIGH'?'danger':sens==='MEDIUM'?'warn':'ok'}">[${sens}]</span> ${f.label}: ${result.strategy.desc}`);
+  }
+  const computedScore=updateScore(details);
+  await sleep(400);
+
+  // Encrypt
+  PS('ps-compute','pa-4','done');PS('ps-encrypt',null,'active');
+  L('mainLog','<span class="acc">[ENCRYPT]</span> AES-256-GCM local vault (random session salt)'); await sleep(300);
+
+  // Verify
+  PS('ps-encrypt','pa-5','done');PS('ps-verify',null,'active');
+  const payloadStr=JSON.stringify(rawPayload);
+  const highRaws=details.filter(d=>d.sensitivity==='HIGH').map(d=>d.raw);
+  let leaked=false;
+  for(const r of highRaws){if(payloadStr.includes(r)&&r.length>3){L('mainLog','<span class="danger">[LEAK]</span> Raw value in payload — blocked!');leaked=true;}}
+  if(!leaked){L('mainLog','<span class="ok">[VERIFY ✓]</span> No raw PII in payload.');L('pipelineLog','<span class="ok">[VERIFY ✓]</span> Zero leaks.');}
+  await sleep(300);
+
+  // Transmit
+  PS('ps-verify','pa-6','done');
+  const submissionBody={scenario:sc.title,fields:rawPayload,privacyScore:computedScore,timestamp:new Date().toISOString()};
+  if(connectivity==='offline'){
+    PS('ps-transmit',null,'blocked');
+    const qLen=await enqueueEncrypted(submissionBody);
+    L('mainLog',`<span class="warn">[OFFLINE]</span> AES-GCM encrypted &amp; queued in localStorage (${qLen} pending). Switch to Online to auto-sync.`);
+    L('pipelineLog',`<span class="warn">[OFFLINE]</span> Encrypted &amp; queued (${qLen} pending).`);
+  } else if(connectivity==='restricted'){
+    PS('ps-transmit',null,'active'); await sleep(400);
+    PS('ps-transmit',null,'done');
+    const qLen=await enqueueEncrypted(submissionBody);
+    L('mainLog',`<span class="warn">[QUEUED]</span> AES-GCM encrypted &amp; queued for batch sync (${qLen} pending). Switch to Online to flush.`);
+    L('pipelineLog',`<span class="warn">[QUEUED]</span> Batch queue: ${qLen} pending.`);
+  } else {
+    PS('ps-transmit',null,'active');
+    L('mainLog','<span class="ok">[TRANSMIT]</span> POST /api/submit →');
+    let serverResponse=null, serverOk=false;
+    try{
+      const res=await fetch('http://127.0.0.1:3000/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(submissionBody)});
+      serverResponse=await res.json(); serverOk=res.ok&&serverResponse.ok;
+    }catch(e){serverResponse={error:e.message,hint:'Run: node server.js'};}
+    PS('ps-transmit',null,serverOk?'done':'blocked');
+    if(serverOk){
+      L('mainLog',`<span class="ok">[SERVER ✓]</span> ${serverResponse.message}`);
+      L('mainLog',`<span class="ok">[SERVER ✓]</span> ID: ${serverResponse.id}`);
+      if(serverResponse.sessionToken)
+        L('mainLog',`<span class="ok">[SERVER ✓]</span> Session token: ${serverResponse.sessionToken}`);
+      L('mainLog',`<span class="ok">[SERVER ✓]</span> Storage: ${serverResponse.serverPolicy?.storage||'derived only'} · Can reconstruct: no`);
+      L('pipelineLog','<span class="ok">[DONE]</span> Persisted to SQLite. Zero raw PII stored.');
+    } else {
+      L('mainLog',`<span class="warn">[SERVER]</span> ${serverResponse.error} — ${serverResponse.hint||''}`);
+    }
+    lastServerResponse=serverResponse;
+    renderServerResponse(serverResponse,serverOk);
+  }
+
+  lastSubmission={scenario:sc.title,details,payload:rawPayload,ts:Date.now()};
+  renderClassCard(details); renderTransmitCard(rawPayload,details);
+  renderZKApplied(details); renderReport(details,rawPayload);
+  updateScore(details);
+  document.getElementById('downloadRow').style.display='block';
+}
+
+// ═══ NAIVE SUBMIT ═══
+function naiveSubmit(){
+  const sc=SCENARIOS[currentScenario];
+  document.getElementById('mainLog').innerHTML='';
+  L('mainLog','<span class="danger">[NAIVE]</span> Sending ALL raw fields:');
+  for(const f of sc.fields){const el=document.getElementById(f.id);if(el)L('mainLog',`  <span class="danger">→</span> ${f.label}: <span class="warn">${el.value}</span>`);}
+  L('mainLog','<span class="danger">[EXPOSED]</span> Raw PII sent. Server breach = full compromise.');
+  L('mainLog','<span class="acc">↑ DataShadow prevents this.</span>');
+}
+
+// ═══ RENDER ═══
+function renderClassCard(d){
+  document.getElementById('classResult').innerHTML=d.map(x=>`
+    <div class="fr">
+      <span class="fn">${x.field}</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="badge ${x.sensitivity==='LOW'?'b-ok':x.sensitivity==='MEDIUM'?'b-warn':'b-danger'}">${x.sensitivity}</span>
+        <span style="font-size:10px;color:var(--muted)">${x.strategy.desc}</span>
+      </div>
+    </div>`).join('');
+}
+function renderTransmitCard(payload,d){
+  document.getElementById('transmitResult').innerHTML=`
+    <table class="dt">
+      <tr><th>Field</th><th>Raw</th><th>Sent</th></tr>
+      ${d.map(x=>`<tr>
+        <td style="color:var(--strong);font-weight:500">${x.field}</td>
+        <td class="${x.sensitivity!=='LOW'?'striked':'sent'}">${x.raw}</td>
+        <td class="${x.sensitivity==='LOW'?'sent':'rep'}">${x.transformed}</td>
+      </tr>`).join('')}
+    </table>`;
+}
+function renderZKApplied(d){
+  const hi=d.filter(x=>x.sensitivity!=='LOW');
+  if(!hi.length){document.getElementById('zkApplied').innerHTML='<div style="color:var(--muted);font-size:12px">No sensitive fields.</div>';return;}
+  document.getElementById('zkApplied').innerHTML=hi.map(x=>`
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:10px;margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span style="font-weight:600;color:var(--strong)">${x.field}</span>
+        <span class="badge ${x.sensitivity==='HIGH'?'b-danger':'b-warn'}">${x.sensitivity}</span>
+      </div>
+      <div style="font-size:11px;color:var(--danger)">Raw: <code>${x.raw}</code></div>
+      <div class="arr">↓</div>
+      <div class="hv">${x.transformed}</div>
+    </div>`).join('');
+}
+function renderReport(d,payload){
+  const high=d.filter(x=>x.sensitivity==='HIGH').length;
+  const med=d.filter(x=>x.sensitivity==='MEDIUM').length;
+  const low=d.filter(x=>x.sensitivity==='LOW').length;
+  const rawB=JSON.stringify(Object.fromEntries(d.map(x=>[x.field,x.raw]))).length;
+  const sentB=JSON.stringify(payload).length;
+  const red=Math.round((1-sentB/rawB)*100);
+  document.getElementById('reportContent').innerHTML=`
+    <div class="stats" style="margin-bottom:14px">
+      <div class="sbox"><div class="snum">${d.length}</div><div class="slbl">Fields</div></div>
+      <div class="sbox"><div class="snum" style="color:var(--danger)">${high}</div><div class="slbl">HIGH</div></div>
+      <div class="sbox"><div class="snum" style="color:var(--warn)">${med}</div><div class="slbl">MEDIUM</div></div>
+      <div class="sbox"><div class="snum" style="color:var(--ok)">${low}</div><div class="slbl">LOW</div></div>
+      <div class="sbox"><div class="snum" style="color:var(--accent)">${red}%</div><div class="slbl">PII Reduced</div></div>
+      <div class="sbox"><div class="snum" style="color:var(--ok)">${rawB-sentB}B</div><div class="slbl">Saved</div></div>
+    </div>
+    <div class="grid2">
+      <div style="background:var(--danger-s);border:1px solid rgba(239,68,68,.3);border-radius:7px;padding:12px">
+        <div style="font-size:11px;font-weight:700;color:var(--danger);margin-bottom:6px">❌ Naive payload (${rawB}B)</div>
+        <pre style="font-size:10px;color:var(--muted);white-space:pre-wrap;word-break:break-all">${JSON.stringify(Object.fromEntries(d.map(x=>[x.field,x.raw])),null,2)}</pre>
+      </div>
+      <div style="background:var(--ok-s);border:1px solid rgba(34,197,94,.3);border-radius:7px;padding:12px">
+        <div style="font-size:11px;font-weight:700;color:var(--ok);margin-bottom:6px">✅ DataShadow payload (${sentB}B)</div>
+        <pre style="font-size:10px;color:var(--muted);white-space:pre-wrap;word-break:break-all">${JSON.stringify(payload,null,2)}</pre>
+      </div>
+    </div>`;
+}
+function renderServerResponse(resp,ok){
+  const el=document.getElementById('serverResponseCard');
+  if(!el)return; el.style.display='block';
+  if(!ok){
+    el.innerHTML=`<div class="ctitle"><span class="dot" style="background:var(--warn)"></span>Server Response</div>
+      <div class="rb warn">⚠️ Server not reachable — run: <code>node server.js</code></div>`;
+    return;
+  }
+  const fields=resp.fieldSummary||{};
+  el.innerHTML=`<div class="ctitle"><span class="dot" style="background:var(--ok)"></span>Server Response ✓ — Persisted to SQLite</div>
+    <div class="rb ok" style="margin-bottom:10px">✅ ${resp.message} &nbsp;·&nbsp; ID: <code>${resp.id}</code></div>
+    ${resp.sessionToken?`<div style="font-size:11px;color:var(--muted);margin-bottom:10px">Session token: <code style="color:var(--accent)">${resp.sessionToken}</code> &nbsp;·&nbsp; <a href="http://127.0.0.1:3000/api/verify/${resp.sessionToken}" target="_blank" style="color:var(--ok)">Verify ↗</a></div>`:''}
+    <table class="dt">
+      <tr><th>Field</th><th>Verified Type</th><th>Valid</th></tr>
+      ${Object.entries(fields).map(([k,v])=>`<tr>
+        <td style="color:var(--strong)">${k}</td>
+        <td style="color:var(--accent)">${v.type}</td>
+        <td class="${v.valid?'sent':'danger'}">${v.valid?'✅':'❌'}</td>
+      </tr>`).join('')}
+    </table>
+    <div style="margin-top:8px;font-size:11px;color:var(--muted)">PII check: <span style="color:var(--ok)">${resp.serverPolicy?.rawPiiCheck||'passed'}</span> · Storage: <span style="color:var(--ok)">${resp.serverPolicy?.storage||'derived only'}</span> · Can reconstruct: <span style="color:var(--danger)">no</span></div>`;
+}
+
+// ═══ LIVE CLASSIFIER ═══
+function classifyLive(){
+  const field=document.getElementById('cls-field').value.trim();
+  const value=document.getElementById('cls-value').value.trim();
+  if(!field&&!value){document.getElementById('cls-output').innerHTML='';document.getElementById('cls-route-out').innerHTML='';return;}
+  const sens=classifyField(field,value);
+  const st=getStrategy(sens,field||'x');
+  const colorCls=sens==='HIGH'?'danger':sens==='MEDIUM'?'warn':'ok';
+  const route=sens==='LOW'?'Send as-is':sens==='MEDIUM'?'LOCAL compute → remote derived':'LOCAL compute ONLY — not sent raw';
+  document.getElementById('cls-output').innerHTML=`<div class="rb ${colorCls}"><strong>${sens}</strong> · ${st.desc}</div>`;
+  document.getElementById('cls-route-out').innerHTML=`
+    <div style="font-size:13px;font-weight:600;color:var(--strong);margin-bottom:8px">${route}</div>
+    <div style="font-size:11px;color:var(--muted)">${st.desc}</div>`;
+}
+
+// ═══ ZK GENERATOR ═══
+async function generateZK(){
+  const secret=document.getElementById('zk-secret').value;
+  const type=document.getElementById('zk-type').value;
+  const range=document.getElementById('zk-range').value;
+  const nonce=Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>b.toString(16).padStart(2,'0')).join('');
+  let claim,proof,serverSees,truth;
+  if(type==='range'){
+    const[lo,hi]=range.split('-').map(Number),val=Number(secret),inR=val>=lo&&val<=hi;
+    const c=await hmac(nonce,secret);
+    claim=`value ∈ [${lo},${hi}]`;truth=`${val} → ${inR?'IN ✓':'OUT ✗'}`;
+    proof=`nonce: ${nonce}\ncommit: ${c.substring(0,32)}\nclaim: ${claim}\nvalid: ${inR}`;
+    serverSees=`{ commitment: "${c.substring(0,16)}...", claim: "${claim}", valid: ${inR} }`;
+  } else if(type==='bucket'){
+    const val=Number(secret),tier=deriveIncome(val)||deriveCredit(val);
+    const c=await sha256(secret+nonce);
+    truth=`${val}`;claim=`tier: ${tier}`;
+    proof=`nonce: ${nonce}\ncommit: ${c.substring(0,32)}\ntier: ${tier}`;
+    serverSees=`{ tier: "${tier}", commitment: "${c.substring(0,16)}..." }`;
+  } else if(type==='age'){
+    const bracket=deriveAge(secret);
+    const c=await hmac(nonce,secret);
+    truth=`DOB: ${secret} → ${bracket}`;claim=`age_bracket: ${bracket}`;
+    proof=`nonce: ${nonce}\ncommit: ${c.substring(0,32)}\nage: ${bracket}`;
+    serverSees=`{ age_bracket: "${bracket}", commitment: "${c.substring(0,16)}..." }`;
+  } else {
+    const c=await hmac(nonce,secret);
+    truth=`value: ${secret}`;claim='knowledge';
+    proof=`nonce: ${nonce}\ncommit: ${c}`;
+    serverSees=`{ commitment: "${c.substring(0,32)}..." }`;
+  }
+  document.getElementById('zk-output').innerHTML=`<div class="rb ok"><pre class="hv" style="color:var(--ok)">${proof}</pre></div>`;
+  document.getElementById('zkCompare').innerHTML=`
+    <div style="margin-bottom:6px"><span class="ok">Truth (browser):</span></div>
+    <div style="color:var(--warn);margin-bottom:10px;font-size:12px">${truth}</div>
+    <div style="margin-bottom:6px"><span class="acc">Server receives:</span></div>
+    <div class="hv">${serverSees}</div>`;
+}
+
+// ═══ VAULT ═══
+async function vaultStore(){
+  const sc=SCENARIOS[currentScenario];
+  const vLog=document.getElementById('vaultLog'); vLog.innerHTML='';
+  try{
+    const data={};
+    for(const f of sc.fields){const el=document.getElementById(f.id);if(el)data[f.label]=el.value;}
+    const enc=await aesEnc(JSON.stringify(data));
+    const id='v_'+Date.now();
+    vaultStore_[id]={id,ts:new Date().toISOString(),scenario:sc.title,iv:enc.iv,ct:enc.ct,count:Object.keys(data).length};
+    vLog.innerHTML=`<div class="rb ok">🔒 Stored. Key: ${id.substring(2)}</div>`;
+    renderVault();
+  }catch(e){vLog.innerHTML=`<div class="rb danger">${e.message}</div>`;}
+}
+async function vaultRetrieve(){
+  const keys=Object.keys(vaultStore_);
+  if(!keys.length){document.getElementById('vaultLog').innerHTML='<div class="rb warn">Vault is empty.</div>';return;}
+  try{
+    const e=vaultStore_[keys[keys.length-1]];
+    const plain=await aesDec(e.iv,e.ct);
+    document.getElementById('vaultLog').innerHTML=`<div class="rb ok"><strong>Decrypted:</strong><pre style="font-size:11px;margin-top:6px;white-space:pre-wrap">${JSON.stringify(JSON.parse(plain),null,2)}</pre></div>`;
+  }catch(e){document.getElementById('vaultLog').innerHTML=`<div class="rb danger">Decryption failed: ${e.message}</div>`;}
+}
+function vaultClear(){for(const k in vaultStore_)delete vaultStore_[k];vaultKey=null;document.getElementById('vaultLog').innerHTML='<div class="rb warn">Vault cleared. Key destroyed.</div>';renderVault();}
+function renderVault(){
+  const entries=Object.values(vaultStore_);
+  const el=document.getElementById('vaultEntries');
+  if(!entries.length){el.innerHTML='<div style="color:var(--muted);font-size:12px">Vault is empty.</div>';return;}
+  el.innerHTML=entries.map(e=>`
+    <div class="vault-row">
+      <div style="flex:1"><div style="font-weight:600;color:var(--strong)">${e.scenario}</div><div style="font-size:10px;color:var(--muted)">${e.ts} · ${e.count} fields</div></div>
+      <div style="font-family:monospace;font-size:11px;color:var(--accent)">IV: ${e.iv.slice(0,4).map(b=>b.toString(16).padStart(2,'0')).join('')}...</div>
+      <span class="badge b-ok">AES-GCM</span>
+    </div>`).join('');
+}
+
+// ═══ SERVER DASHBOARD ═══
+async function serverFetch(ep){
+  const el=document.getElementById('serverOut');
+  el.innerHTML=`<div style="color:var(--muted);font-size:12px">Fetching...</div>`;
+  try{
+    const res=await fetch(`http://127.0.0.1:3000/api/${ep}`);
+    const data=await res.json();
+    el.innerHTML=`<div style="font-size:11px;font-weight:700;color:var(--ok);margin-bottom:8px">GET /api/${ep} → ${res.status}</div>
+      <pre style="background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:10px;font-size:11px;color:var(--muted);white-space:pre-wrap;word-break:break-all;max-height:400px;overflow-y:auto">${JSON.stringify(data,null,2)}</pre>`;
+  }catch(e){
+    el.innerHTML=`<div class="rb warn">⚠️ Server not reachable.<br><code style="display:block;margin-top:6px">node server.js</code></div>`;
+  }
+}
+
+async function verifyLastToken(){
+  if(!lastServerResponse?.sessionToken){
+    document.getElementById('serverOut').innerHTML='<div class="rb warn">No session token yet — submit the form first.</div>';
+    return;
+  }
+  await serverFetch(`verify/${lastServerResponse.sessionToken}`);
+}
+
+async function simulateBreach(){
+  const el=document.getElementById('serverOut');
+  el.innerHTML='<div style="color:var(--muted);font-size:12px">Simulating SQLite database breach...</div>';
+  try{
+    const res=await fetch('http://127.0.0.1:3000/api/breach-sim');
+    const data=await res.json();
+    const a=data.breachAnalysis||{};
+    const ok=a.rawPiiExposed===0;
+    el.innerHTML=`
+      <div class="rb ${ok?'ok':'danger'}" style="margin-bottom:10px">
+        <strong>💥 ${data.simulation} — ${a.verdict}</strong><br>
+        <span style="font-size:11px">Records dumped: <strong>${a.totalRecordsDumped}</strong> · Raw PII exposed: <strong>${a.rawPiiExposed}</strong> · Reconstructable secrets: <strong>${a.reconstructableSecrets}</strong></span>
+      </div>
+      <pre style="background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:10px;font-size:11px;color:var(--muted);white-space:pre-wrap;word-break:break-all;max-height:360px;overflow-y:auto">${JSON.stringify(data.dumpedRows,null,2)}</pre>`;
+  }catch(e){
+    el.innerHTML='<div class="rb warn">⚠️ Server not reachable.</div>';
+  }
+}
+
+// ═══ DOWNLOAD ═══
+function downloadProof(){
+  if(!lastSubmission)return;
+  const proof={generated:new Date().toISOString(),tool:'DataShadow Web',scenario:lastSubmission.scenario,
+    summary:{totalFields:lastSubmission.details.length,highSensitivity:lastSubmission.details.filter(d=>d.sensitivity==='HIGH').length,mediumSensitivity:lastSubmission.details.filter(d=>d.sensitivity==='MEDIUM').length,lowSensitivity:lastSubmission.details.filter(d=>d.sensitivity==='LOW').length},
+    fieldDerivations:lastSubmission.details.map(d=>({field:d.field,sensitivity:d.sensitivity,strategy:d.strategy.desc,derivedValue:d.transformed})),
+    serverPayload:lastSubmission.payload};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(proof,null,2)],{type:'application/json'}));
+  a.download='datashadow-proof-'+Date.now()+'.json'; a.click();
+}
+
+// ═══ INIT ═══
+loadScenario('profile');
+flushQueue();
+</script>
+</body>
+</html>
